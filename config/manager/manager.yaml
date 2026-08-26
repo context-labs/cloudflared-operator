@@ -63,6 +63,19 @@ spec:
         args:
           - --leader-elect
           - --health-probe-bind-address=:8081
+        env:
+          - name: CLOUDFLARE_API_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: cloudflare-credentials
+                key: CLOUDFLARE_API_TOKEN
+                optional: true
+          - name: CLOUDFLARE_ACCOUNT_ID
+            valueFrom:
+              secretKeyRef:
+                name: cloudflare-credentials
+                key: CLOUDFLARE_ACCOUNT_ID
+                optional: true
         image: controller:latest
         name: manager
         ports: []

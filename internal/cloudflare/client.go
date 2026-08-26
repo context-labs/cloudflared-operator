@@ -128,6 +128,9 @@ func isNotFound(err error) bool {
 }
 
 func tunnelFromShared(t shared.CloudflareTunnel) Tunnel {
+	//nolint:staticcheck // SA1019: Connections is deprecated upstream but still
+	// returned by the list/get endpoints; the dedicated connections endpoint can
+	// be adopted later without changing the Tunnel shape.
 	return Tunnel{ID: t.ID, Name: t.Name, Connections: int32(len(t.Connections))}
 }
 

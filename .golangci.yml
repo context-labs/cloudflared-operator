@@ -36,6 +36,14 @@ linters:
           - dupl
           - lll
         path: internal/*
+      # Test fakes/table tests legitimately repeat strings and have long
+      # dispatch functions.
+      - linters:
+          - goconst
+          - gocyclo
+          - dupl
+          - lll
+        path: _test\.go
     paths:
       - third_party$
       - builtin$

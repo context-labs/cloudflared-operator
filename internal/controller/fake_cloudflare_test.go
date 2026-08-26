@@ -3,9 +3,10 @@ package controller
 import (
 	"context"
 	"fmt"
-	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sort"
 	"sync"
+
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/context-labs/cloudflared-operator/internal/cloudflare"
 )

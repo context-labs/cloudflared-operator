@@ -230,7 +230,7 @@ func (r *CloudflareTunnelReconciler) ensureDeployment(ctx context.Context, tunne
 		dep.Labels = labels
 		dep.Spec.Selector = &metav1.LabelSelector{MatchLabels: labels}
 		dep.Spec.Replicas = &replicas
-		dep.Spec.Template.ObjectMeta.Labels = labels
+		dep.Spec.Template.Labels = labels
 		dep.Spec.Template.Spec = corev1.PodSpec{
 			NodeSelector: tunnel.Spec.NodeSelector,
 			Tolerations:  tunnel.Spec.Tolerations,

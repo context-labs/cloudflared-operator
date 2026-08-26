@@ -51,7 +51,7 @@ jobs:
         id: build
         uses: depot/build-push-action@v1
         with:
-          project: thgq00pncx
+          project: pjw3qnhhsb
           context: .
           push: true
           tags: |

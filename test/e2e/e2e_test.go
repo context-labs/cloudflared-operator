@@ -49,6 +49,14 @@ var _ = Describe("Manager", Ordered, func() {
 		_, err = utils.Run(cmd)
 		Expect(err).NotTo(HaveOccurred(), "Failed to install CRDs")
 
+		By("creating placeholder Cloudflare credentials (e2e never calls the real API)")
+		cmd = exec.Command("kubectl", "create", "secret", "generic", "cloudflare-credentials",
+			"--namespace", namespace,
+			"--from-literal=CLOUDFLARE_API_TOKEN=e2e-placeholder",
+			"--from-literal=CLOUDFLARE_ACCOUNT_ID=e2e-placeholder")
+		_, err = utils.Run(cmd)
+		Expect(err).NotTo(HaveOccurred(), "Failed to create credentials secret")
+
 		By("deploying the controller-manager")
 		cmd = exec.Command("make", "deploy", fmt.Sprintf("IMG=%s", projectImage))
 		_, err = utils.Run(cmd)

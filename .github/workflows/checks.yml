@@ -29,7 +29,9 @@ jobs:
         run: go vet ./...
 
       - name: Unit tests
-        run: go test ./internal/... -timeout 120s
+        # internal/controller contains the envtest Ginkgo suite; it runs in the
+        # dedicated step below with the control-plane binaries.
+        run: go test ./internal/cloudflare/... -timeout 120s
 
       - name: envtest controller tests
         run: |
