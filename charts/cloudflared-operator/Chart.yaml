@@ -1,0 +1,20 @@
+apiVersion: v2
+name: cloudflared-operator
+description: |
+  A Kubernetes operator that provisions Cloudflare Tunnels and routes
+  Ingresses through them (private hostname routes, Workers VPC services,
+  optional public DNS exposure).
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - cloudflare
+  - tunnel
+  - cloudflared
+  - operator
+  - ingress
+maintainers:
+  - name: context-labs
+home: https://github.com/context-labs/cloudflared-operator
+sources:
+  - https://github.com/context-labs/cloudflared-operator

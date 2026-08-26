@@ -1,0 +1,9 @@
+apiVersion: tunnels.cloudflare.com/v1alpha1
+kind: CloudflareTunnel
+metadata:
+  labels:
+    app.kubernetes.io/name: cloudflared-operator
+    app.kubernetes.io/managed-by: kustomize
+  name: cloudflaretunnel-sample
+spec:
+  # TODO(user): Add fields here

@@ -1,0 +1,111 @@
+name: "[cloudflared-operator] Build and Push Image + Publish Chart"
+
+permissions:
+  id-token: write # Required for build provenance attestations
+  contents: read
+  packages: write # Required to push to GHCR
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: ghcr.io/context-labs/cloudflared-operator
+  CHART_NAME: cloudflared-operator
+  CHART_DIR: charts/cloudflared-operator
+
+jobs:
+  build:
+    name: "[cloudflared-operator] build image"
+    runs-on: depot-ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Generate timestamp and tag
+        id: generate-tag
+        run: |
+          COMMIT_SHA=$(git rev-parse HEAD)
+          SHORT_SHA="${COMMIT_SHA:0:7}"
+          TIMESTAMP=$(date -u +%Y%m%d%H%M%S)
+          FULL_TAG="${TIMESTAMP}-${SHORT_SHA}"
+
+          echo "short-sha=${SHORT_SHA}" >> $GITHUB_OUTPUT
+          echo "full-tag=${FULL_TAG}" >> $GITHUB_OUTPUT
+          echo "Generated Docker tag: ${FULL_TAG}"
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Depot CLI
+        uses: depot/setup-action@v1
+
+      - name: Build and push image (depot remote build)
+        id: build
+        uses: depot/build-push-action@v1
+        with:
+          project: thgq00pncx
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ steps.generate-tag.outputs.full-tag }}
+            ${{ env.IMAGE_NAME }}:latest
+          platforms: linux/amd64,linux/arm64
+          # provenance/sbom enabled: attestations for supply-chain verification
+          provenance: true
+          sbom: true
+          outputs: type=image
+
+      - name: Generate summary
+        run: |
+          echo "## cloudflared-operator Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit:** \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Tag:** \`${{ steps.generate-tag.outputs.full-tag }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Image:** \`${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Verify provenance with:" >> $GITHUB_STEP_SUMMARY
+          echo '```sh' >> $GITHUB_STEP_SUMMARY
+          echo "gh attestation verify oci://${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }} -R context-labs/cloudflared-operator" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+
+    outputs:
+      full-tag: ${{ steps.generate-tag.outputs.full-tag }}
+
+  chart:
+    name: "[cloudflared-operator] publish helm chart"
+    needs: build
+    runs-on: depot-ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Package and push chart to GHCR (OCI)
+        run: |
+          VERSION="${{ needs.build.outputs.full-tag }}"
+
+          helm package ${{ env.CHART_DIR }} \
+            --version "${VERSION}" \
+            --app-version "${VERSION}" \
+            --destination /tmp/charts
+
+          helm push "/tmp/charts/${CHART_NAME}-${VERSION}.tgz" oci://ghcr.io/context-labs/charts
+

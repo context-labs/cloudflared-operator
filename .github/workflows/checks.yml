@@ -1,0 +1,56 @@
+name: "[cloudflared-operator] Checks"
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: "build, vet, test"
+    runs-on: depot-ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Unit tests
+        run: go test ./internal/... -timeout 120s
+
+      - name: envtest controller tests
+        run: |
+          go install sigs.k8s.io/controller-runtime/tools/setup-envtest@release-0.21
+          export KUBEBUILDER_ASSETS="$(setup-envtest use 1.33 -p path)"
+          go test ./internal/controller/... -timeout 300s
+
+  helm:
+    name: "helm lint + template"
+    runs-on: depot-ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+
+      - name: Lint
+        run: helm lint charts/cloudflared-operator --set cloudflare.apiToken=x --set cloudflare.accountId=y
+
+      - name: Template smoke test
+        run: |
+          helm template test charts/cloudflared-operator \
+            --set cloudflare.apiToken=x --set cloudflare.accountId=y | grep -q "kind: Deployment"

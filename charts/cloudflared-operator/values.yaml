@@ -1,0 +1,51 @@
+# Default values for cloudflared-operator.
+
+image:
+  repository: ghcr.io/context-labs/cloudflared-operator
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+replicaCount: 1
+
+# Cloudflare credentials. Provide either an existing Secret or the raw values
+# (raw values are stored in a Secret created by this chart).
+cloudflare:
+  # Name of an existing Secret containing CLOUDFLARE_API_TOKEN and
+  # CLOUDFLARE_ACCOUNT_ID keys. Takes precedence over apiToken/accountId.
+  existingSecret: ""
+  apiToken: ""
+  accountId: ""
+
+# Optional: install an IngressClass named "cloudflare" so Ingresses can set
+# spec.ingressClassName: cloudflare.
+ingressClass:
+  create: true
+  name: cloudflare
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 256Mi
+  requests:
+    cpu: 10m
+    memory: 64Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - "ALL"
+
+# Extra environment variables for the manager container.
+extraEnv: []
